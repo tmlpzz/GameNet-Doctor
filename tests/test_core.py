@@ -1,5 +1,7 @@
 import unittest
-from gamenet.core import Sample, summarize, AudioEvents
+import csv
+import io
+from gamenet.core import Sample, summarize, AudioEvents, write_csv_report, CSV_FIELDS
 from gamenet.network import resolve
 
 class MetricsTest(unittest.TestCase):
@@ -49,6 +51,38 @@ class TargetTest(unittest.TestCase):
     def test_invalid(self):
         for target in ("","bad host","a"*254):
             with self.assertRaises(ValueError): resolve(target)
+
+class CsvReportTest(unittest.TestCase):
+    def test_retained_samples_and_audio(self):
+        stream=io.StringIO(newline="")
+        write_csv_report(stream, {"router":[Sample("first","ok",0),Sample("second","timeout",detail="no reply")]},
+                         {"router":"192.0.2.1"}, [{"time":"third","pid":12,"process":"test, browser.exe","peak":.125}],
+                         "meter unavailable")
+        stream.seek(0)
+        rows=list(csv.DictReader(stream))
+        self.assertEqual([row["type"] for row in rows],["network","network","audio","audio_error"])
+        self.assertEqual(rows[0]["latency_ms"],"0")
+        self.assertEqual(rows[1]["latency_ms"],"")
+        self.assertEqual(rows[0]["ip"],"192.0.2.1")
+        self.assertEqual(rows[2]["process"],"test, browser.exe")
+        self.assertEqual(rows[2]["peak_percent"],"12.5")
+        self.assertEqual(rows[3]["detail"],"meter unavailable")
+
+    def test_formula_like_text_is_escaped(self):
+        stream=io.StringIO(newline="")
+        write_csv_report(stream, {"=SUM(1,2)":[Sample("now","error",detail="  @value")]}, {},
+                         [{"time":"now","pid":0,"process":"+bad","peak":0}])
+        stream.seek(0)
+        rows=list(csv.DictReader(stream))
+        self.assertEqual(rows[0]["target"],"'=SUM(1,2)")
+        self.assertEqual(rows[0]["detail"],"'  @value")
+        self.assertEqual(rows[1]["process"],"'+bad")
+
+    def test_empty_report_has_header(self):
+        stream=io.StringIO(newline="")
+        write_csv_report(stream, {}, {}, [])
+        stream.seek(0)
+        self.assertEqual(list(csv.reader(stream)),[list(CSV_FIELDS)])
 
 if __name__=="__main__":
     unittest.main()
