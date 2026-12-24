@@ -3,6 +3,7 @@ from dataclasses import dataclass
 from statistics import mean
 from collections import deque
 from datetime import datetime
+import csv
 
 @dataclass(frozen=True)
 class Sample:
@@ -52,3 +53,39 @@ class AudioEvents:
                 self.active[pid][0] += 1
                 if self.active[pid][0] >= 3:
                     del self.active[pid]
+
+
+CSV_FIELDS = (
+    "type", "timestamp", "target", "ip", "status", "latency_ms",
+    "detail", "process", "pid", "peak_percent",
+)
+
+def _csv_text(value):
+    """Prevent spreadsheet formula injection in untrusted text cells."""
+    if value is None:
+        return ""
+    value = str(value)
+    if value.lstrip().startswith(("=", "+", "-", "@")) or value.startswith(("\t", "\r", "\n")):
+        return "'" + value
+    return value
+
+def write_csv_report(stream, network, addresses, audio_events, audio_error=""):
+    """Write retained raw samples and audio events, preserving absent values."""
+    writer = csv.DictWriter(stream, fieldnames=CSV_FIELDS)
+    writer.writeheader()
+    for target, samples in network.items():
+        for sample in samples:
+            writer.writerow({
+                "type": "network", "timestamp": _csv_text(sample.timestamp),
+                "target": _csv_text(target), "ip": _csv_text(addresses.get(target)),
+                "status": _csv_text(sample.status), "latency_ms": sample.ms,
+                "detail": _csv_text(sample.detail),
+            })
+    for event in audio_events:
+        writer.writerow({
+            "type": "audio", "timestamp": _csv_text(event["time"]),
+            "process": _csv_text(event["process"]), "pid": event["pid"],
+            "peak_percent": round(event["peak"] * 100, 4),
+        })
+    if audio_error:
+        writer.writerow({"type": "audio_error", "detail": _csv_text(audio_error)})

@@ -7,7 +7,7 @@ import tkinter as tk
 from tkinter import ttk, filedialog, messagebox
 from dataclasses import asdict
 from collections import deque
-from .core import Sample, summarize, now
+from .core import Sample, summarize, now, write_csv_report
 from .network import IcmpProbe, resolve
 from .audio import monitor
 from . import __version__
@@ -68,7 +68,8 @@ class App:
         header=tk.Frame(root,bg=BG); header.pack(fill="x",padx=26,pady=(20,12))
         tk.Label(header,text="GAMENET",font=("Segoe UI",20,"bold"),bg=BG,fg=GREEN).pack(side="left")
         tk.Label(header,text="DOCTOR",font=("Segoe UI",20,"bold"),bg=BG,fg=TEXT).pack(side="left",padx=(6,0))
-        ttk.Button(header,text="Exportar relatório",command=self.export).pack(side="right")
+        ttk.Button(header,text="Exportar CSV",command=self.export_csv).pack(side="right")
+        ttk.Button(header,text="Exportar JSON",command=self.export).pack(side="right",padx=(0,8))
         tk.Label(header,text="v"+__version__,bg=BG,fg=MUTED,font=("Segoe UI",10)).pack(side="right",padx=15)
         self.tabs=ttk.Notebook(root); self.tabs.pack(fill="both",expand=True,padx=26,pady=(0,10))
         self.net=tk.Frame(self.tabs,bg=BG); self.audio=tk.Frame(self.tabs,bg=BG)
@@ -253,6 +254,16 @@ class App:
         try:
             with open(filename,"w",encoding="utf-8") as f: json.dump(payload,f,ensure_ascii=False,indent=2)
             messagebox.showinfo("GameNet Doctor","Relatório salvo. Revise os endereços IP e nomes de programas antes de compartilhar.")
+        except OSError as exc: messagebox.showerror("GameNet Doctor",str(exc))
+
+    def export_csv(self):
+        net,ips,(_,events,error),_=self.snapshot()
+        filename=filedialog.asksaveasfilename(defaultextension=".csv",filetypes=[("CSV","*.csv")],initialfile="gamenet-report.csv")
+        if not filename: return
+        try:
+            with open(filename,"w",encoding="utf-8-sig",newline="") as f:
+                write_csv_report(f,net,ips,events,error)
+            messagebox.showinfo("GameNet Doctor","CSV salvo. Revise os endereços IP e nomes de programas antes de compartilhar.")
         except OSError as exc: messagebox.showerror("GameNet Doctor",str(exc))
 
     def close(self):
