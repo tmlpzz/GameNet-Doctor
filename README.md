@@ -4,6 +4,8 @@ A free, open-source, read-only Windows desktop tool for diagnosing gaming networ
 
 [Português 🇧🇷](README.pt-BR.md) · [MIT license](LICENSE) · [Contributing](CONTRIBUTING.md)
 
+**Help test or contribute:** [Manual testing guide](TESTING.md) · [Open issues](https://github.com/tmlpzz/GameNet-Doctor/issues) · [Security](SECURITY.md)
+
 ## Features — development preview
 
 - Native IPv4 ICMP monitoring for one or two destinations, with rolling latency, average, loss, jitter and peak.

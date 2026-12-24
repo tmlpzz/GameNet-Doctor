@@ -4,6 +4,8 @@ Ferramenta gratuita e de código aberto para Windows, projetada para investigar 
 
 [English](README.md) · [Licença MIT](LICENSE)
 
+**Ajude a testar ou contribuir:** [Guia de testes](TESTING.md) · [Issues abertas](https://github.com/tmlpzz/GameNet-Doctor/issues) · [Segurança](SECURITY.md)
+
 ## Prévia em desenvolvimento
 
 - Latência IPv4 real via ICMP, com um destino principal e um segundo opcional.
