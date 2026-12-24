@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Export retained network samples and audio events as CSV, preserving missing latency.
+- Escape formula-like text in CSV exports and add automated export tests.
+- Add experimental Windows package builds and document artifact limitations.
+
 ## 0.1.0 — initial preview
 
 - Initial desktop interface, per-target ICMP measurements, rolling statistics and graph.
