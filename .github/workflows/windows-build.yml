@@ -1,0 +1,38 @@
+name: Experimental Windows build
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/windows-build.yml'
+      - 'gamenet/**'
+      - 'run.py'
+      - 'requirements.txt'
+      - 'tests/**'
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install dependencies
+        run: python -m pip install -r requirements.txt pyinstaller
+      - name: Run tests
+        run: python -m unittest discover -s tests -v
+      - name: Package unsigned preview
+        run: python -m PyInstaller --noconfirm --clean --onefile --windowed --name GameNet-Doctor --collect-all pycaw --collect-all comtypes run.py
+      - name: Upload experimental build
+        uses: actions/upload-artifact@v4
+        with:
+          name: GameNet-Doctor-Windows-experimental
+          path: dist/GameNet-Doctor.exe
+          if-no-files-found: error
+          retention-days: 7
